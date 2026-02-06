@@ -1,10 +1,7 @@
 .idea/
 .DS_Store
 __pycache__/
-checkpoints/
-data/
-evaluation_results/
-results/
-tensorboard_logs/
 *.pyc
-
+data/
+LVAE_Experiments_Results/output/*/tensorboard_logs/
+LVAE_Experiments_Results/output/*/results/imgs/

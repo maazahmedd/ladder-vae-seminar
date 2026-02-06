@@ -32,7 +32,8 @@ class LadderVAE(BaseGenerativeModel):
                  res_block_type=None,
                  gated=False,
                  no_initial_downscaling=False,
-                 analytical_kl=False):
+                 analytical_kl=False,
+                 constant_top_bu=False):  # NEW: input-independent top layer experiment
         super().__init__()
         self.color_ch = color_ch
         self.z_dims = z_dims
@@ -47,6 +48,7 @@ class LadderVAE(BaseGenerativeModel):
         self.img_shape = tuple(img_shape)
         self.res_block_type = res_block_type
         self.gated = gated
+        self.constant_top_bu = constant_top_bu  # NEW: store the flag
 
         # Default: no downsampling (except for initial bottom-up block)
         if self.downsample is None:
@@ -136,6 +138,7 @@ class LadderVAE(BaseGenerativeModel):
                     res_block_type=res_block_type,
                     gated=gated,
                     analytical_kl=analytical_kl,
+                    constant_top_bu=constant_top_bu if is_top else False,  # NEW: only for top layer
                 ))
 
         # Final top-down layer

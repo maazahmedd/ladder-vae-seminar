@@ -56,6 +56,7 @@ class LVAEExperiment(VAEExperimentManager):
             gated=args.gated,
             no_initial_downscaling=args.no_initial_downscaling,
             analytical_kl=args.analytical_kl,
+            constant_top_bu=args.constant_top_bu,  # NEW: input-independent top layer
         ).to(self.device)
 
         # Weight initialization
@@ -251,6 +252,12 @@ class LVAEExperiment(VAEExperimentManager):
                             action='store_true',
                             dest='analytical_kl',
                             help='use analytical KL')
+
+        parser.add_argument('--constant-top-bu',
+                            action='store_true',
+                            dest='constant_top_bu',
+                            help='use input-independent learned constant for top layer '
+                            '(experiment: tests if top layer uses input-specific info)')
 
         parser.add_argument('--no-initial-downscaling',
                             action='store_true',

@@ -1,4 +1,117 @@
-# Ladder Variational Autoencoders (LVAE)
+# Dissecting Ladder VAE: Critical Analysis and Experiments
+
+This repository contains the code and experiment results for a research seminar critical analysis of [Ladder Variational Autoencoders](https://arxiv.org/abs/1602.02282) (Sønderby et al., 2016).
+
+It is a fork of [addtt/ladder-vae-pytorch](https://github.com/addtt/ladder-vae-pytorch), a PyTorch reimplementation of LVAE with some architectural differences from the original paper (see [Key Differences](#key-differences-from-original-paper)).
+
+## Seminar Experiments
+
+Three experiments were conducted on Static MNIST to critically evaluate the LVAE architecture. All experiments were run on Google Colab (T4 GPU).
+
+### Experiment 1: Training Tricks Dependency
+
+Tests whether the LVAE hierarchy relies on training heuristics (warm-up, batch normalization) rather than the architecture itself.
+
+| Run | Description |
+|-----|-------------|
+| `exp1_baseline` | Warm-up + Batch Normalization (baseline) |
+| `exp1_no_warmup` | No warm-up, BN only |
+| `exp1_no_bn` | No BN, warm-up only |
+| `exp1_no_warmup_no_bn` | No warm-up, no BN |
+
+### Experiment 2: Controlled Baselines
+
+Compares the 5-layer LVAE against architectures without the ladder mechanism, with matched parameter counts.
+
+| Run | Description |
+|-----|-------------|
+| `exp2_1layer_vae` | 1-layer VAE, parameter-matched (~4.77M params, 128 filters) |
+| `exp2_5layer_no_ladder` | 5-layer hierarchical VAE without ladder merge |
+
+### Experiment 3: Input-Independent Top Layer
+
+Tests whether the top latent layer uses input-specific information by replacing its bottom-up inference with a learnable constant.
+
+| Run | Description |
+|-----|-------------|
+| `exp3_constant_top` | Top layer uses a learnable constant instead of input-dependent inference |
+
+### Exploratory
+
+| Run | Description |
+|-----|-------------|
+| `exp_10layer_exploratory` | 10-layer LVAE to test deep hierarchy behavior (not included in presentation) |
+
+## Common Experiment Configuration
+
+All main experiments share the following setup:
+
+- **Architecture**: 5-layer LVAE, 64 feature channels, gated residual blocks, 4 blocks per layer
+- **Latent dimensions**: 64-32-16-8-4
+- **Training**: 40 epochs, batch size 128, Adam optimizer (lr = 0.001)
+- **Warm-up**: Beta annealing over 1600 iterations (~4 epochs) where applicable
+- **No skip connections**, to better approximate the original LVAE paper
+
+## Code Modifications
+
+The following files were modified to support the constant-top-layer experiment (Experiment 3):
+
+- **`models/lvae_layers.py`** -- Added `constant_top_bu` parameter to `TopDownLayer`. When enabled, the top layer's bottom-up value is replaced with a learnable `nn.Parameter` instead of using input-dependent inference.
+- **`models/lvae.py`** -- Added `constant_top_bu` flag to `LadderVAE.__init__`, passed through to the top `TopDownLayer`.
+- **`experiment/experiment_manager.py`** -- Added `--constant-top-bu` command-line argument.
+
+Usage:
+```bash
+python main.py --constant-top-bu [other args...]
+```
+
+Additionally, **`requirements.txt`** was modified to relax version pinning for Colab compatibility.
+
+## Repository Structure
+
+```
+├── LVAE_Experiments_Results/
+│   ├── output/                     # Experiment outputs (config, log, images per run)
+│   │   ├── exp1_baseline/
+│   │   ├── exp1_no_warmup/
+│   │   ├── exp1_no_bn/
+│   │   ├── exp1_no_warmup_no_bn/
+│   │   ├── exp2_1layer_vae/
+│   │   ├── exp2_5layer_no_ladder/
+│   │   ├── exp3_constant_top/
+│   │   └── exp_10layer_exploratory/
+│   └── logs/                       # Training console logs (.log files)
+├── experiments.ipynb               # Colab notebook used to run all experiments
+├── view_logs_and_config.ipynb      # Colab notebook for reading experiment logs and configs
+├── plot_chart.py                   # Generates layer utilization line chart (Experiment 1)
+├── plot_heatmap.py                 # Generates KL divergence heatmap (Experiment 2)
+├── models/                         # Model code (with modifications noted above)
+├── experiment/                     # Experiment manager and data loading
+└── ...
+```
+
+## Key Differences from Original Paper
+
+This PyTorch implementation differs from the original Theano/Lasagne LVAE in several ways:
+
+| Aspect | Original Paper | This Implementation |
+|--------|---------------|---------------------|
+| Framework | Theano (Parmesan/Lasagne) | PyTorch |
+| Architecture | Fully connected (MLP) | Convolutional (CNN) with spatial latent variables |
+| Latent variables | Global vectors | Spatial feature maps (2D) |
+| Generative path | Each layer conditions on layer directly above | Skip connections available (disabled in our experiments) |
+| Collapse prevention | Beta annealing (warm-up) | Free bits by default; beta annealing also supported |
+| Fusion mechanism | Precision-weighted Gaussian merging | Learned fusion (concatenation + residual block) |
+
+---
+
+# Original Repository Documentation
+
+*The following is the original README from [addtt/ladder-vae-pytorch](https://github.com/addtt/ladder-vae-pytorch).*
+
+---
+
+## Ladder Variational Autoencoders (LVAE)
 
 PyTorch implementation of Ladder Variational Autoencoders (LVAE) [1]:
 

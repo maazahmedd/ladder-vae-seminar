@@ -41,7 +41,8 @@ class TopDownLayer(nn.Module):
                  gated=None,
                  learn_top_prior=False,
                  top_prior_param_shape=None,
-                 analytical_kl=False):
+                 analytical_kl=False,
+                 constant_top_bu=False):  # NEW: input-independent top layer experiment
 
         super().__init__()
 
@@ -50,12 +51,20 @@ class TopDownLayer(nn.Module):
         self.stochastic_skip = stochastic_skip
         self.learn_top_prior = learn_top_prior
         self.analytical_kl = analytical_kl
+        self.constant_top_bu = constant_top_bu  # NEW: store the flag
 
         # Define top layer prior parameters, possibly learnable
         if is_top_layer:
             self.top_prior_params = nn.Parameter(
                 torch.zeros(top_prior_param_shape),
                 requires_grad=learn_top_prior)
+            
+            # NEW: Learnable constant for input-independent top layer experiment
+            # This replaces the data-dependent bu_value with a learned constant
+            if constant_top_bu:
+                self.constant_bu_params = nn.Parameter(
+                    torch.randn(1, n_filters, top_prior_param_shape[2], top_prior_param_shape[3]) * 0.01,
+                    requires_grad=True)
 
         # Downsampling steps left to do in this layer
         dws_left = downsampling_steps
@@ -143,7 +152,12 @@ class TopDownLayer(nn.Module):
         # merging with top-down path if it's not the top layer
         if inference_mode:
             if self.is_top_layer:
-                q_params = bu_value
+                # NEW: Use learned constant if constant_top_bu is enabled
+                if self.constant_top_bu:
+                    batch_size = bu_value.size(0)
+                    q_params = self.constant_bu_params.expand(batch_size, -1, -1, -1)
+                else:
+                    q_params = bu_value
             else:
                 q_params = self.merge(bu_value, p_params)
 
